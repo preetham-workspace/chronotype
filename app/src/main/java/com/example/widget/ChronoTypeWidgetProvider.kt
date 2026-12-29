@@ -1,0 +1,286 @@
+package com.example.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
+import android.os.Bundle
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import android.widget.RemoteViews
+import com.example.MainActivity
+import com.example.R
+import com.example.data.WidgetPreferencesRepository
+import com.example.model.CuratedPresets
+import com.example.model.WidgetSizeKind
+import com.example.model.WidgetTapAction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.util.Calendar
+
+const val ACTION_REFRESH_CLOCK_WIDGET = "com.example.action.REFRESH_CLOCK_WIDGET"
+const val ACTION_MINUTE_TICK_CLOCK_WIDGET = "com.example.action.MINUTE_TICK_CLOCK_WIDGET"
+const val ACTION_CYCLE_FAVORITE_WIDGET = "com.example.action.CYCLE_FAVORITE_WIDGET"
+const val EXTRA_TARGET_WIDGET_ID = "extra_target_widget_id"
+
+data class PinnedWidgetInfo(
+    val appWidgetId: Int,
+    val sizeKind: WidgetSizeKind
+) {
+    val isCompact: Boolean get() = sizeKind == WidgetSizeKind.COMPACT
+}
+
+object WidgetUpdater {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun getPinnedWidgets(context: Context): List<PinnedWidgetInfo> {
+        val manager = AppWidgetManager.getInstance(context.applicationContext)
+        val wide = manager.getAppWidgetIds(ComponentName(context, ChronoTypeWidgetProvider::class.java))
+            .map { PinnedWidgetInfo(it, WidgetSizeKind.WIDE) }
+        val square = manager.getAppWidgetIds(ComponentName(context, ChronoTypeSquareWidgetProvider::class.java))
+            .map { PinnedWidgetInfo(it, WidgetSizeKind.SQUARE) }
+        val slim = manager.getAppWidgetIds(ComponentName(context, ChronoTypeSlimWidgetProvider::class.java))
+            .map { PinnedWidgetInfo(it, WidgetSizeKind.SLIM) }
+        val compact = manager.getAppWidgetIds(ComponentName(context, ChronoTypeCompactWidgetProvider::class.java))
+            .map { PinnedWidgetInfo(it, WidgetSizeKind.COMPACT) }
+        return wide + square + slim + compact
+    }
+
+    fun isSystemDarkMode(context: Context): Boolean {
+        val mode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return mode == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    fun syncAll(context: Context) {
+        val appContext = context.applicationContext
+        val manager = AppWidgetManager.getInstance(appContext)
+        val pinned = getPinnedWidgets(appContext)
+        if (pinned.isEmpty()) return
+
+        scope.launch {
+            val repo = WidgetPreferencesRepository(appContext)
+            val density = appContext.resources.displayMetrics.density
+            val isDark = isSystemDarkMode(appContext)
+            var weatherCache = repo.getWeatherCache()
+
+            // Refresh live weather if enabled on any widget and cache is stale (> 30 min)
+            val firstWeatherCfg = pinned.firstNotNullOfOrNull { info ->
+                repo.getCurrentConfig(info.appWidgetId).takeIf { it.showWeather }
+            }
+            if (firstWeatherCfg != null) {
+                val now = System.currentTimeMillis()
+                val stale = weatherCache == null ||
+                    weatherCache.cityId != firstWeatherCfg.weatherCityId ||
+                    (now - weatherCache.updatedAtMillis) > 30L * 60L * 1000L
+                if (stale) {
+                    val fresh = WeatherAndCalendarProvider.fetchLiveWeather(firstWeatherCfg.weatherCity)
+                    if (fresh != null) {
+                        repo.saveWeatherCache(fresh)
+                        weatherCache = fresh
+                    }
+                }
+            }
+
+            pinned.forEach { info ->
+                val rawConfig = repo.getCurrentConfig(info.appWidgetId)
+                val config = rawConfig.resolveForSystemTheme(isDark)
+                val options = manager.getAppWidgetOptions(info.appWidgetId)
+                val wDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH).takeIf { it > 0 } ?: info.sizeKind.defaultW
+                val hDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: info.sizeKind.defaultH
+                val isCompactLike = info.sizeKind == WidgetSizeKind.COMPACT || info.sizeKind == WidgetSizeKind.SLIM
+                val bitmap = ClockBitmapRenderer.render(
+                    context = appContext,
+                    config = config,
+                    widthPx = (wDp * density).toInt(),
+                    heightPx = (hDp * density).toInt(),
+                    compact = isCompactLike,
+                    weatherCache = weatherCache
+                )
+                val views = buildRemoteViews(appContext, bitmap, info.appWidgetId, rawConfig.tapAction)
+                manager.updateAppWidget(info.appWidgetId, views)
+            }
+            scheduleNextMinuteTick(appContext)
+        }
+    }
+
+    fun cycleFavoriteOnWidget(context: Context, widgetId: Int) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val repo = WidgetPreferencesRepository(appContext)
+            val favIds = repo.getFavoritePresetIds()
+            val allPresets = repo.getSavedPresetsSnapshot() + CuratedPresets.builtIn
+            val favPresets = allPresets.filter { it.id in favIds }.ifEmpty { CuratedPresets.builtIn.take(5) }
+            val current = repo.getCurrentConfig(widgetId)
+            val currentIdx = favPresets.indexOfFirst {
+                it.config.fontId == current.fontId && it.config.layout == current.layout
+            }
+            val nextPreset = favPresets[(currentIdx + 1) % favPresets.size]
+            val bgOverrides = repo.getPresetBackgroundsSnapshot()
+            val nextConfig = nextPreset.resolveConfig(bgOverrides[nextPreset.id])
+                .copy(tapAction = WidgetTapAction.CYCLE_FAVORITE)
+            repo.saveConfig(nextConfig, widgetId)
+            syncAll(appContext)
+        }
+    }
+
+    fun cleanupDeleted(context: Context, deletedIds: IntArray) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val repo = WidgetPreferencesRepository(appContext)
+            deletedIds.forEach { repo.removeWidgetConfig(it) }
+        }
+    }
+
+    fun requestPinWidget(context: Context, sizeKind: WidgetSizeKind = WidgetSizeKind.WIDE): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val manager = AppWidgetManager.getInstance(context)
+        if (!manager.isRequestPinAppWidgetSupported) return false
+        val cls = when (sizeKind) {
+            WidgetSizeKind.WIDE -> ChronoTypeWidgetProvider::class.java
+            WidgetSizeKind.SQUARE -> ChronoTypeSquareWidgetProvider::class.java
+            WidgetSizeKind.SLIM -> ChronoTypeSlimWidgetProvider::class.java
+            WidgetSizeKind.COMPACT -> ChronoTypeCompactWidgetProvider::class.java
+        }
+        return manager.requestPinAppWidget(ComponentName(context, cls), null, null)
+    }
+
+    fun scheduleNextMinuteTick(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, ChronoTypeWidgetProvider::class.java).apply {
+            action = ACTION_MINUTE_TICK_CLOCK_WIDGET
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            10042,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val cal = Calendar.getInstance().apply {
+            add(Calendar.MINUTE, 1)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 100)
+        }
+        runCatching {
+            alarmManager.setWindow(
+                AlarmManager.RTC,
+                cal.timeInMillis,
+                8_000L,
+                pendingIntent
+            )
+        }
+    }
+
+    fun cancelMinuteTick(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, ChronoTypeWidgetProvider::class.java).apply {
+            action = ACTION_MINUTE_TICK_CLOCK_WIDGET
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            10042,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) ?: return
+        alarmManager.cancel(pendingIntent)
+    }
+
+    private fun buildRemoteViews(
+        context: Context,
+        bitmap: android.graphics.Bitmap,
+        widgetId: Int,
+        tapAction: WidgetTapAction
+    ): RemoteViews {
+        val pendingIntent = when (tapAction) {
+            WidgetTapAction.OPEN_STUDIO -> {
+                val intent = Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra("widget_id", widgetId)
+                }
+                PendingIntent.getActivity(context, 2000 + widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
+            WidgetTapAction.OPEN_CLOCK -> {
+                val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+                PendingIntent.getActivity(context, 3000 + widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
+            WidgetTapAction.OPEN_CALENDAR -> {
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    data = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                PendingIntent.getActivity(context, 4000 + widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
+            WidgetTapAction.CYCLE_FAVORITE -> {
+                val intent = Intent(context, ChronoTypeWidgetProvider::class.java).apply {
+                    action = ACTION_CYCLE_FAVORITE_WIDGET
+                    putExtra(EXTRA_TARGET_WIDGET_ID, widgetId)
+                }
+                PendingIntent.getBroadcast(context, 6000 + widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
+            WidgetTapAction.REFRESH_ONLY -> {
+                val intent = Intent(context, ChronoTypeWidgetProvider::class.java).apply {
+                    action = ACTION_REFRESH_CLOCK_WIDGET
+                }
+                PendingIntent.getBroadcast(context, 5000 + widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
+        }
+
+        return RemoteViews(context.packageName, R.layout.widget_chronotype).apply {
+            setImageViewBitmap(R.id.widget_clock_image, bitmap)
+            setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+        }
+    }
+}
+
+abstract class BaseChronoWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        WidgetUpdater.syncAll(context)
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        WidgetUpdater.cleanupDeleted(context, appWidgetIds)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        WidgetUpdater.syncAll(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            ACTION_CYCLE_FAVORITE_WIDGET -> {
+                val wId = intent.getIntExtra(EXTRA_TARGET_WIDGET_ID, -1)
+                if (wId > 0) WidgetUpdater.cycleFavoriteOnWidget(context, wId) else WidgetUpdater.syncAll(context)
+            }
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED,
+            Intent.ACTION_CONFIGURATION_CHANGED,
+            ACTION_REFRESH_CLOCK_WIDGET,
+            ACTION_MINUTE_TICK_CLOCK_WIDGET -> WidgetUpdater.syncAll(context)
+        }
+    }
+
+    override fun onDisabled(context: Context) {
+        if (WidgetUpdater.getPinnedWidgets(context).isEmpty()) {
+            WidgetUpdater.cancelMinuteTick(context)
+        }
+    }
+}
+
+class ChronoTypeWidgetProvider : BaseChronoWidgetProvider()
+class ChronoTypeSquareWidgetProvider : BaseChronoWidgetProvider()
+class ChronoTypeSlimWidgetProvider : BaseChronoWidgetProvider()
+class ChronoTypeCompactWidgetProvider : BaseChronoWidgetProvider()
