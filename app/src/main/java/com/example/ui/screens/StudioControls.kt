@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
@@ -28,8 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -63,7 +62,8 @@ import com.example.model.ColorSwatches
 import com.example.model.TextEffect
 import com.example.model.WidgetTapAction
 import com.example.model.WorldCityCatalog
-import java.util.Locale
+import com.example.ui.components.LabeledChronoSlider
+import com.example.ui.theme.NumericReadoutStyle
 import kotlin.math.roundToInt
 
 @Composable
@@ -80,21 +80,32 @@ fun FontTabPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MonoLabel("TYPEFACE")
-            Text(
-                text = "ALL ${ClockFontCatalog.allFonts.size} →",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+            SectionTitle("Typeface")
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onOpenAllFonts)
-                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                    .padding(vertical = 6.dp, horizontal = 8.dp)
                     .testTag("browse_all_fonts_button")
-            )
+            ) {
+                Text(
+                    text = "Browse all ${ClockFontCatalog.allFonts.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
 
         LazyRow(
@@ -104,17 +115,21 @@ fun FontTabPanel(
             items(quickFonts, key = { it.id }) { font ->
                 val selected = font.id == config.fontId
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant),
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant
+                    ),
                     modifier = Modifier
-                        .width(96.dp)
-                        .height(64.dp)
+                        .width(108.dp)
+                        .height(80.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable { onSelectFont(font.id) }
                         .testTag("quick_font_${font.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -122,16 +137,17 @@ fun FontTabPanel(
                             text = "09:41",
                             style = TextStyle(
                                 fontFamily = font.composeFontFamily,
-                                fontSize = (20f * font.scaleMultiplier.coerceIn(0.68f, 1.12f)).sp,
-                                color = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onBackground
+                                fontSize = (22f * font.scaleMultiplier.coerceIn(0.68f, 1.12f)).sp,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                fontFeatureSettings = "tnum"
                             ),
                             maxLines = 1,
                             softWrap = false
                         )
                         Text(
-                            text = font.displayName.uppercase(Locale.getDefault()),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                            color = if (selected) MaterialTheme.colorScheme.background.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = font.displayName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -140,29 +156,29 @@ fun FontTabPanel(
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Hairline()
+        Spacer(Modifier.height(12.dp))
+        SoftDivider()
 
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            PrecisionSlider(
-                label = "SCALE",
+            LabeledChronoSlider(
+                label = "Scale",
                 valueText = "${(config.fontScale * 100).roundToInt()}%",
                 value = config.fontScale,
                 range = 0.65f..1.45f,
                 onValueChange = { v -> onUpdateConfig { it.copy(fontScale = v) } }
             )
-            PrecisionSlider(
-                label = "TRACKING",
+            LabeledChronoSlider(
+                label = "Letter spacing",
                 valueText = String.format("%+.2f", config.letterSpacing),
                 value = config.letterSpacing,
                 range = -0.08f..0.22f,
                 onValueChange = { v -> onUpdateConfig { it.copy(letterSpacing = v) } }
             )
-            PrecisionSlider(
-                label = "SLANT",
+            LabeledChronoSlider(
+                label = "Slant",
                 valueText = if (config.italicSlant < 0.01f) "0°" else "${(config.italicSlant * 100).roundToInt()}°",
                 value = config.italicSlant,
                 range = 0f..0.26f,
@@ -170,9 +186,8 @@ fun FontTabPanel(
             )
         }
 
-        Hairline()
+        SoftDivider()
 
-        // Secondary font pairing row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -181,24 +196,24 @@ fun FontTabPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("Secondary Font", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Secondary font", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "Date & metadata — ${config.metaFont.displayName}",
+                    text = "Date & metadata · ${config.metaFont.displayName}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                text = if (showPairing) "CLOSE" else "EDIT",
-                style = MaterialTheme.typography.labelSmall,
+                text = if (showPairing) "Done" else "Change",
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
         }
         if (showPairing) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
             ) {
                 items(ClockFontCatalog.allFonts, key = { "meta_${it.id}" }) { font ->
                     val selected = font.id == config.metaFontId
@@ -211,7 +226,7 @@ fun FontTabPanel(
                 }
             }
         }
-        Hairline()
+        SoftDivider()
     }
 }
 
@@ -224,11 +239,14 @@ fun LayoutTabPanel(
     onUpdateConfig: ((ClockWidgetConfig) -> ClockWidgetConfig) -> Unit
 ) {
     Column {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MonoLabel("CLOCK FORMAT  —  ${ClockLayout.entries.size}")
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionTitle("Clock format (${ClockLayout.entries.size})")
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ClockLayout.entries.forEach { layout ->
                     FlatOptionButton(
@@ -242,16 +260,19 @@ fun LayoutTabPanel(
         }
 
         if (config.layout == ClockLayout.WORLD_CLOCK || config.layout == ClockLayout.WORLD_TRIPLE) {
-            Hairline()
-            Column(modifier = Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.padding(horizontal = 16.dp)) { MonoLabel("SECOND CITY") }
+            SoftDivider()
+            Column(
+                modifier = Modifier.padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(Modifier.padding(horizontal = 16.dp)) { SectionTitle("Second city") }
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(WorldCityCatalog.cities, key = { it.id }) { city ->
                         FlatOptionButton(
-                            label = "${city.code}  ${city.name}",
+                            label = "${city.code} · ${city.name}",
                             selected = config.secondaryTimezoneId == city.timezoneId,
                             onClick = { onUpdateConfig { it.copy(secondaryTimezoneId = city.timezoneId) } },
                             testTag = "city_${city.id}"
@@ -261,16 +282,19 @@ fun LayoutTabPanel(
             }
         }
         if (config.layout == ClockLayout.WORLD_TRIPLE) {
-            Hairline()
-            Column(modifier = Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.padding(horizontal = 16.dp)) { MonoLabel("THIRD CITY") }
+            SoftDivider()
+            Column(
+                modifier = Modifier.padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(Modifier.padding(horizontal = 16.dp)) { SectionTitle("Third city") }
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(WorldCityCatalog.cities, key = { "c3_${it.id}" }) { city ->
                         FlatOptionButton(
-                            label = "${city.code}  ${city.name}",
+                            label = "${city.code} · ${city.name}",
                             selected = config.tertiaryTimezoneId == city.timezoneId,
                             onClick = { onUpdateConfig { it.copy(tertiaryTimezoneId = city.timezoneId) } },
                             testTag = "city3_${city.id}"
@@ -280,13 +304,16 @@ fun LayoutTabPanel(
             }
         }
 
-        Hairline()
+        SoftDivider()
 
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MonoLabel("BACKDROP")
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionTitle("Backdrop")
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 BackdropStyle.entries.forEach { style ->
                     FlatOptionButton(
@@ -318,34 +345,34 @@ fun LayoutTabPanel(
             }
         }
 
-        Hairline()
+        SoftDivider()
 
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            PrecisionSlider(
-                label = "OPACITY",
+            LabeledChronoSlider(
+                label = "Opacity",
                 valueText = "${(config.backdropOpacity * 100).roundToInt()}%",
                 value = config.backdropOpacity,
                 range = 0f..1f,
                 onValueChange = { v -> onUpdateConfig { it.copy(backdropOpacity = v) } }
             )
-            PrecisionSlider(
-                label = "RADIUS",
-                valueText = "${config.cornerRadiusDp.roundToInt()} DP",
+            LabeledChronoSlider(
+                label = "Corner radius",
+                valueText = "${config.cornerRadiusDp.roundToInt()} dp",
                 value = config.cornerRadiusDp,
                 range = 0f..36f,
                 onValueChange = { v -> onUpdateConfig { it.copy(cornerRadiusDp = v) } }
             )
         }
 
-        Hairline()
+        SoftDivider()
 
         SwatchStrip(
-            label = "BACKDROP COLOR",
+            label = "Backdrop color",
             palette = ColorSwatches.backdropPalette,
-            selectedArgb = config.backdropColorArgb ?: -1L,
+            selectedArgb = config.backdropColorArgb,
             onSelect = { argb ->
                 val c = Color(argb)
                 val isLight = (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue) > 0.60f
@@ -367,7 +394,7 @@ fun LayoutTabPanel(
             onPickCustomHex = onPickCustomBackdropColor
         )
 
-        Hairline()
+        SoftDivider()
 
         WidgetPhotoBackdropSection(
             config = config,
@@ -377,9 +404,12 @@ fun LayoutTabPanel(
 
         BackdropTextureSection(config = config, onUpdateConfig = onUpdateConfig)
 
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MonoLabel("ALIGNMENT")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionTitle("Alignment")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AlignmentMode.entries.forEach { mode ->
                     Box(modifier = Modifier.weight(1f)) {
                         FlatOptionButton(
@@ -392,7 +422,7 @@ fun LayoutTabPanel(
                 }
             }
         }
-        Hairline()
+        SoftDivider()
 
         FineLayoutSection(config = config, onUpdateConfig = onUpdateConfig)
     }
@@ -406,9 +436,12 @@ fun ColorTabPanel(
     onPickCustomAccentColor: () -> Unit
 ) {
     Column {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MonoLabel("RENDER EFFECT")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionTitle("Render effect")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextEffect.entries.forEach { effect ->
                     Box(modifier = Modifier.weight(1f)) {
                         FlatOptionButton(
@@ -423,27 +456,27 @@ fun ColorTabPanel(
             }
         }
 
-        Hairline()
+        SoftDivider()
 
         SwatchStrip(
-            label = "PRIMARY INK",
+            label = "Primary ink",
             palette = ColorSwatches.textPalette,
             selectedArgb = config.textColorArgb,
             onSelect = { argb -> onUpdateConfig { it.copy(textColorArgb = argb) } },
             onPickCustomHex = onPickCustomTextColor
         )
 
-        Hairline()
+        SoftDivider()
 
         SwatchStrip(
-            label = "ACCENT INK",
+            label = "Accent ink",
             palette = ColorSwatches.accentPalette,
             selectedArgb = config.accentColorArgb,
             onSelect = { argb -> onUpdateConfig { it.copy(accentColorArgb = argb) } },
             onPickCustomHex = onPickCustomAccentColor
         )
 
-        Hairline()
+        SoftDivider()
 
         ContrastGuardBanner(
             config = config,
@@ -456,12 +489,15 @@ fun ColorTabPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onUpdateConfig { it.copy(shadowEnabled = !it.shadowEnabled) } }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("Drop Shadow", style = MaterialTheme.typography.titleMedium)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text("Drop shadow", style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = "Subtle contrast lift over photographs",
                     style = MaterialTheme.typography.bodySmall,
@@ -473,11 +509,13 @@ fun ColorTabPanel(
                 onCheckedChange = { enabled -> onUpdateConfig { it.copy(shadowEnabled = enabled) } },
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    checkedThumbColor = Color.White
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
                 )
             )
         }
-        Hairline()
+        SoftDivider()
     }
 }
 
@@ -491,13 +529,16 @@ fun MoreTabPanel(
     onReset: () -> Unit
 ) {
     Column {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MonoLabel("TIME & DATE")
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionTitle("Time & date")
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FlatOptionButton("24-Hour", config.use24Hour, onClick = { onUpdateConfig { c -> c.copy(use24Hour = !c.use24Hour) } })
+                FlatOptionButton("24-hour", config.use24Hour, onClick = { onUpdateConfig { c -> c.copy(use24Hour = !c.use24Hour) } })
                 FlatOptionButton("Seconds", config.showSeconds, onClick = { onUpdateConfig { c -> c.copy(showSeconds = !c.showSeconds) } })
                 if (!config.use24Hour) {
                     FlatOptionButton("AM / PM", config.showAmPm, onClick = { onUpdateConfig { c -> c.copy(showAmPm = !c.showAmPm) } })
@@ -509,7 +550,7 @@ fun MoreTabPanel(
             }
         }
 
-        Hairline()
+        SoftDivider()
 
         DateAndDividerSection(config = config, onUpdateConfig = onUpdateConfig)
 
@@ -520,25 +561,28 @@ fun MoreTabPanel(
             onRefreshWeather = onRefreshWeather
         )
 
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MonoLabel("STATUS LINE")
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionTitle("Status line")
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FlatOptionButton("Battery %", config.showBattery, onClick = { onUpdateConfig { c -> c.copy(showBattery = !c.showBattery) } })
-                FlatOptionButton("Next Alarm", config.showNextAlarm, onClick = { onUpdateConfig { c -> c.copy(showNextAlarm = !c.showNextAlarm) } })
+                FlatOptionButton("Next alarm", config.showNextAlarm, onClick = { onUpdateConfig { c -> c.copy(showNextAlarm = !c.showNextAlarm) } })
                 FlatOptionButton("Greeting", config.autoGreeting, onClick = { onUpdateConfig { c -> c.copy(autoGreeting = !c.autoGreeting) } })
             }
             OutlinedTextField(
                 value = config.customGreeting,
                 onValueChange = { raw -> onUpdateConfig { it.copy(customGreeting = raw.take(28)) } },
                 label = { Text("Custom note") },
-                placeholder = { Text("Focus Mode, Studio A…") },
+                placeholder = { Text("Focus mode, Studio A…") },
                 singleLine = true,
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.onBackground,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier
@@ -547,13 +591,16 @@ fun MoreTabPanel(
             )
         }
 
-        Hairline()
+        SoftDivider()
 
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MonoLabel("TAP ACTION")
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionTitle("Widget tap action")
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 WidgetTapAction.entries.forEach { action ->
                     FlatOptionButton(
@@ -566,26 +613,31 @@ fun MoreTabPanel(
             }
         }
 
-        Hairline()
+        SoftDivider()
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onReset)
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 18.dp)
                 .testTag("reset_defaults_button"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                imageVector = Icons.Rounded.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.action_reset).uppercase(Locale.getDefault()),
-                style = MaterialTheme.typography.labelSmall,
+                text = stringResource(R.string.action_reset),
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Hairline()
+        SoftDivider()
     }
 }
 
@@ -599,31 +651,31 @@ fun FlatOptionButton(
     customFont: androidx.compose.ui.text.font.FontFamily? = null
 ) {
     Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
-            1.dp,
-            if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = Modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .height(48.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
+            modifier = Modifier.padding(horizontal = 14.dp)
         ) {
             Text(
                 text = label,
                 style = if (customFont != null) {
-                    TextStyle(fontFamily = customFont, fontSize = 13.sp)
+                    TextStyle(fontFamily = customFont, fontSize = 14.sp)
                 } else {
                     MaterialTheme.typography.labelMedium
                 },
-                color = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface,
+                color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -640,7 +692,10 @@ private fun SwatchStrip(
     onPickCustomHex: () -> Unit
 ) {
     val swatchDesc = stringResource(R.string.cd_color_swatch)
-    Column(modifier = Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = Modifier.padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -648,44 +703,46 @@ private fun SwatchStrip(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MonoLabel(label)
+            SectionTitle(label)
             Text(
-                text = selectedArgb?.let { String.format("#%06X", it and 0xFFFFFF) } ?: "#HEX",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = selectedArgb?.let { String.format("#%06X", it and 0xFFFFFF) } ?: "Custom hex",
+                style = if (selectedArgb != null) NumericReadoutStyle else MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onPickCustomHex)
-                    .padding(horizontal = 4.dp, vertical = 6.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
             )
         }
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
             items(palette) { (name, argb) ->
                 val selected = selectedArgb == argb
+                val c = Color(argb)
+                val isLight = (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue) > 0.60f
                 Box(
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .semantics { contentDescription = "$swatchDesc: $name" }
                         .clickable { onSelect(argb) }
-                        .background(Color(argb), RoundedCornerShape(6.dp))
+                        .background(c, RoundedCornerShape(10.dp))
                         .border(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            shape = RoundedCornerShape(6.dp)
+                            color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant,
+                            shape = RoundedCornerShape(10.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     if (selected) {
-                        val isLight = argb == 0xFFF6F3EC || argb == 0xFFFFFFFF || argb == 0xFFD4F26E || argb == 0xFFC8F04D || argb == 0xFFE5CFA6
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = if (isLight) Color(0xFF111111) else Color.White,
+                            tint = if (isLight) Color(0xFF101113) else Color.White,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -696,49 +753,15 @@ private fun SwatchStrip(
 }
 
 @Composable
-private fun PrecisionSlider(
-    label: String,
-    valueText: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MonoLabel(label)
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = range,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.onBackground,
-                activeTrackColor = MaterialTheme.colorScheme.onBackground,
-                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
-            )
-        )
-    }
-}
-
-@Composable
-private fun MonoLabel(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onBackground
     )
 }
 
 @Composable
-private fun Hairline() {
+internal fun SoftDivider() {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 }

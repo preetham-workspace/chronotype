@@ -77,14 +77,14 @@ data class ClockWidgetConfig(
     val alignment: AlignmentMode = AlignmentMode.CENTER,
     val backdrop: BackdropStyle = BackdropStyle.GLASS,
     val textEffect: TextEffect = TextEffect.SOLID,
-    val textColorArgb: Long = 0xFFF6F3EC,
-    val accentColorArgb: Long = 0xFFF5B841,
+    val textColorArgb: Long = 0xFFF2F3F5,
+    val accentColorArgb: Long = 0xFFC8CFD8,
     val backdropOpacity: Float = 0.42f,
     val fontScale: Float = 1.0f,
     val letterSpacing: Float = 0f,
     val italicSlant: Float = 0f,
     val shadowEnabled: Boolean = true,
-    val cornerRadiusDp: Float = 26f,
+    val cornerRadiusDp: Float = 24f,
     val showBattery: Boolean = false,
     val showNextAlarm: Boolean = false,
     val autoGreeting: Boolean = false,
@@ -98,7 +98,7 @@ data class ClockWidgetConfig(
     val backdropTexture: BackdropTexture = BackdropTexture.NONE,
     val backdropPhotoPath: String? = null,
     val backdropBlur: Float = 0f,
-    val borderWidthDp: Float = 1f,
+    val borderWidthDp: Float = 0f,
     val verticalOffsetDp: Float = 0f,
     val cornerBadge: String = "",
     val autoDayNight: Boolean = false,
@@ -199,31 +199,31 @@ object ColorSwatches {
     )
 
     val accentPalette: List<Pair<String, Long>> = listOf(
-        "Amber Gold" to 0xFFF5B841,
-        "Terracotta" to 0xFFE07A5F,
-        "Emerald" to 0xFF66C7A3,
-        "Electric Blue" to 0xFF6BB8FF,
-        "Soft Violet" to 0xFFB89EFF,
-        "Blush" to 0xFFF29FBE,
-        "Warm Ivory" to 0xFFF6F3EC,
+        "Silver Mist" to 0xFFC8CFD8,
+        "Brushed Steel" to 0xFFA9BCD0,
+        "Chalk" to 0xFFE8EBEF,
+        "Slate" to 0xFF7B828E,
+        "Ice Blue" to 0xFF8CD3FF,
+        "Sage" to 0xFF8FB8A8,
+        "Lavender" to 0xFFC5B4FF,
+        "Rose" to 0xFFE4A7BE,
         "Charcoal" to 0xFF2B2F3D,
-        "Acid Lime" to 0xFFC8F04D,
-        "Crimson" to 0xFFFF5C6C
+        "Crimson" to 0xFFD9646B
     )
 
     val backdropPalette: List<Pair<String, Long>> = listOf(
-        "Carbon" to 0xFF0E0E0E,
+        "Graphite" to 0xFF141619,
         "Obsidian" to 0xFF171921,
-        "Graphite" to 0xFF2B2C30,
+        "Carbon" to 0xFF1C1F23,
+        "Slate" to 0xFF24282E,
         "Deep Navy" to 0xFF101C2E,
         "Forest" to 0xFF122620,
-        "Espresso" to 0xFF261C17,
-        "Burgundy" to 0xFF33151C,
+        "Blue Steel" to 0xFF1B2430,
         "Plum" to 0xFF24182E,
-        "Stone" to 0xFFD9D5CC,
-        "Alabaster" to 0xFFF5F4EF,
-        "Vermilion" to 0xFFC93B10,
-        "Cobalt" to 0xFF193C7A
+        "Stone" to 0xFFD5DBE3,
+        "Alabaster" to 0xFFF2F4F7,
+        "Cobalt" to 0xFF193C7A,
+        "Charcoal" to 0xFF2A2E35
     )
 }
 
@@ -629,10 +629,10 @@ object CuratedPresets {
                 tertiaryTimezoneId = "Asia/Tokyo",
                 backdrop = BackdropStyle.SOLID_DARK,
                 backdropTexture = BackdropTexture.DOT_GRID,
-                textColorArgb = 0xFFF5F4F0,
-                accentColorArgb = 0xFFFF4F17,
+                textColorArgb = 0xFFF2F3F5,
+                accentColorArgb = 0xFFA9BCD0,
                 backdropOpacity = 0.94f,
-                cornerRadiusDp = 14f,
+                cornerRadiusDp = 16f,
                 showBattery = true
             )
         )

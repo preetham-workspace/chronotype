@@ -2,26 +2,31 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Pure Studio Carbon (Dark) — Braun / Leica / Swiss Foundry
-val CarbonBlack = Color(0xFF0A0A0A)
-val CarbonSurface = Color(0xFF121212)
-val CarbonSurfaceHigh = Color(0xFF1A1A1A)
-val CarbonSurfaceHighest = Color(0xFF262626)
-val CarbonHairline = Color(0xFF242424)
-val CarbonOutline = Color(0xFF343434)
-val BoneWhite = Color(0xFFF5F4F0)
-val NeutralGray = Color(0xFF8A8985)
-val SignalVermilion = Color(0xFFFF4F17)
-val SignalVermilionContainer = Color(0xFF2B130B)
+// Dark Studio — Cool-neutral mechanical watch & studio instrument graphite ramp
+val GraphiteCanvas = Color(0xFF101113)
+val GraphiteChrome = Color(0xFF141619)
+val GraphiteCard = Color(0xFF1C1F23)
+val GraphiteSelected = Color(0xFF24282E)
+val GraphiteTrackInactive = Color(0xFF2A2E35)
+val GraphiteHairline = Color(0x14F2F3F5)       // #F2F3F5 @ 8%
+val GraphitePreviewBorder = Color(0x1AF2F3F5)  // #F2F3F5 @ 10%
+val GraphiteOutline = Color(0x24F2F3F5)        // #F2F3F5 @ 14%
+val ChalkPrimary = Color(0xFFF2F3F5)
+val ChalkActive = Color(0xFFE8EBEF)
+val SteelAccent = Color(0xFFA9BCD0)
+val SlateSecondary = Color(0xFFA1A8B3)
+val SlateInactive = Color(0xFF7B828E)
+val SlateMuted = Color(0xFF6F7682)
 
-// Archival Specimen Paper (Light)
-val PaperCream = Color(0xFFF5F4EF)
-val PaperWhite = Color(0xFFFFFFFF)
-val PaperTint = Color(0xFFECEAE2)
-val PaperTintHigh = Color(0xFFE0DDD3)
-val PaperHairline = Color(0xFFDDDBD1)
-val PaperOutline = Color(0xFFC7C4B8)
-val JetInk = Color(0xFF111111)
-val GraphiteMuted = Color(0xFF6A6963)
-val PaperVermilion = Color(0xFFDC3A0A)
-val PaperVermilionContainer = Color(0xFFFAE6DE)
+// Light Studio — Cool mineral alabaster & brushed steel
+val MineralCanvas = Color(0xFFF2F4F7)
+val MineralChrome = Color(0xFFF8F9FB)
+val MineralCard = Color(0xFFFFFFFF)
+val MineralSelected = Color(0xFFE4E8EE)
+val MineralTrackInactive = Color(0xFFD5DBE3)
+val MineralHairline = Color(0x14101113)        // #101113 @ 8%
+val MineralOutline = Color(0x24101113)         // #101113 @ 14%
+val InkPrimary = Color(0xFF101113)
+val InkSecondary = Color(0xFF4F5661)
+val InkMuted = Color(0xFF6A717D)
+val MineralSteelAccent = Color(0xFF43556B)

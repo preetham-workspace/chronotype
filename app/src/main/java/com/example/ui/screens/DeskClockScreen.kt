@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -42,8 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -67,12 +65,12 @@ import androidx.compose.ui.unit.dp
 import com.example.model.BackdropStyle
 import com.example.model.ClockWidgetConfig
 import com.example.model.WeatherCache
+import com.example.ui.components.ChronoSlider
 import com.example.ui.components.ClockWidgetSurface
 import com.example.widget.SystemInfoProvider
 import com.example.widget.WeatherAndCalendarProvider
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
@@ -103,7 +101,6 @@ fun DeskClockScreen(
     var dimAmount by remember { mutableFloatStateOf(0.92f) }
     var redNightMode by remember { mutableStateOf(false) }
 
-    // Subtle anti-burn-in pixel shift every 25 seconds
     var shiftX by remember { mutableIntStateOf(0) }
     var shiftY by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
@@ -124,8 +121,8 @@ fun DeskClockScreen(
             config.copy(
                 backdrop = BackdropStyle.TRANSPARENT,
                 backdropPhotoPath = null,
-                textColorArgb = 0xFFFF4040,
-                accentColorArgb = 0xFFB82A2A,
+                textColorArgb = 0xFFE5534B,
+                accentColorArgb = 0xFFB03A34,
                 shadowEnabled = false
             )
         } else {
@@ -134,14 +131,14 @@ fun DeskClockScreen(
     }
 
     val deskStatus = remember(nowMillis / 30_000L, weatherCache, config.weatherFahrenheit) {
-        val dateStr = SimpleDateFormat("EEE · MMM d", Locale.getDefault()).format(Date(nowMillis)).uppercase(Locale.getDefault())
+        val dateStr = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Date(nowMillis))
         val bat = SystemInfoProvider.getBatteryInfo(context)?.let { (pct, chg) ->
-            if (chg) "CHG $pct%" else "BAT $pct%"
+            if (chg) "Charging $pct%" else "$pct%"
         }
-        val alm = SystemInfoProvider.getNextAlarmText(context)?.let { "ALM $it" }
-        val evt = WeatherAndCalendarProvider.getNextCalendarEvent(context)?.let { "EVT $it" }
+        val alm = SystemInfoProvider.getNextAlarmText(context)?.let { "Alarm $it" }
+        val evt = WeatherAndCalendarProvider.getNextCalendarEvent(context)
         val wth = weatherCache?.format(config.weatherFahrenheit)
-        listOfNotNull(dateStr, bat, alm, wth, evt).joinToString("  ·  ").uppercase(Locale.getDefault())
+        listOfNotNull(dateStr, bat, alm, wth, evt).joinToString("  ·  ")
     }
 
     var horizontalAccum by remember { mutableFloatStateOf(0f) }
@@ -149,7 +146,7 @@ fun DeskClockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color(0xFF101113))
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { horizontalAccum = 0f },
@@ -187,11 +184,11 @@ fun DeskClockScreen(
                     .fillMaxWidth()
                     .height(260.dp)
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = deskStatus,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (redNightMode) Color(0xCCFF5555) else Color(0x99F5F4F0),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (redNightMode) Color(0xBBE5534B) else Color(0xAAA1A8B3),
                 maxLines = 1
             )
         }
@@ -213,28 +210,27 @@ fun DeskClockScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(18.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = Color(0xCC0E0E0E),
-                    border = BorderStroke(1.dp, Color(0xFF2E2E2E)),
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xD8141619),
+                    border = BorderStroke(1.dp, Color(0x14F2F3F5)),
                     modifier = Modifier.align(Alignment.TopStart)
                 ) {
                     Text(
-                        text = "SWIPE ↔ PRESET · ↕ DIM  ·  ${config.font.displayName.uppercase()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (redNightMode) Color(0xFFFF6666) else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        text = "${config.font.displayName} · Swipe presets, drag to dim",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (redNightMode) Color(0xFFE5706A) else Color(0xFFA1A8B3),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
                     )
                 }
 
                 IconButton(
                     onClick = onExit,
                     colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = Color(0xCC0E0E0E),
-                        contentColor = Color(0xFFF5F4F0)
+                        containerColor = Color(0xD8141619),
+                        contentColor = Color(0xFFF2F3F5)
                     ),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -244,36 +240,35 @@ fun DeskClockScreen(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xE00E0E0E),
-                    border = BorderStroke(1.dp, Color(0xFF2E2E2E)),
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xE8141619),
+                    border = BorderStroke(1.dp, Color(0x14F2F3F5)),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Brightness4,
                                 contentDescription = null,
-                                tint = Color(0xFFF5F4F0).copy(alpha = 0.8f),
-                                modifier = Modifier.size(18.dp)
+                                tint = Color(0xFFF2F3F5).copy(alpha = 0.8f),
+                                modifier = Modifier.size(19.dp)
                             )
-                            Slider(
+                            ChronoSlider(
                                 value = dimAmount,
                                 onValueChange = { dimAmount = it },
                                 valueRange = 0.18f..1.0f,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = if (redNightMode) Color(0xFFFF5555) else MaterialTheme.colorScheme.primary,
-                                    activeTrackColor = if (redNightMode) Color(0xFFFF5555) else MaterialTheme.colorScheme.primary,
-                                    inactiveTrackColor = Color(0xFF2A2A2A)
-                                ),
+                                thumbColor = if (redNightMode) Color(0xFFE5534B) else Color(0xFFF2F3F5),
+                                thumbRingColor = Color(0xFF101113),
+                                activeTrackColor = if (redNightMode) Color(0xFFE5534B) else Color(0xFFE8EBEF),
+                                inactiveTrackColor = Color(0xFF2A2E35),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -285,42 +280,48 @@ fun DeskClockScreen(
                             FilterChip(
                                 selected = redNightMode,
                                 onClick = { redNightMode = !redNightMode },
-                                label = { Text("NIGHT RED", style = MaterialTheme.typography.labelSmall) },
-                                shape = RoundedCornerShape(6.dp),
+                                label = { Text("Night red", style = MaterialTheme.typography.labelMedium) },
+                                shape = RoundedCornerShape(10.dp),
                                 leadingIcon = {
                                     Icon(Icons.Rounded.NightlightRound, contentDescription = null, modifier = Modifier.size(16.dp))
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF3A1212),
-                                    selectedLabelColor = Color(0xFFFF7A7A),
-                                    selectedLeadingIconColor = Color(0xFFFF7A7A),
-                                    labelColor = Color(0xFFF5F4F0)
+                                    selectedContainerColor = Color(0xFF381A18),
+                                    selectedLabelColor = Color(0xFFE99690),
+                                    selectedLeadingIconColor = Color(0xFFE99690),
+                                    labelColor = Color(0xFFF2F3F5)
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
                                     selected = redNightMode,
-                                    borderColor = Color(0xFF333333),
-                                    selectedBorderColor = Color(0xFFFF5555)
+                                    borderColor = Color(0x14F2F3F5),
+                                    selectedBorderColor = Color(0xFFB03A34)
                                 ),
                                 modifier = Modifier.testTag("desk_red_mode_chip")
                             )
                             Spacer(Modifier.weight(1f))
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color(0xFF1A1A1A),
-                                border = BorderStroke(1.dp, Color(0xFF333333)),
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFF1C1F23),
+                                border = BorderStroke(1.dp, Color(0x14F2F3F5)),
                                 modifier = Modifier
                                     .height(48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .clickable(onClick = onRandomizeFont)
                                     .testTag("desk_shuffle_button")
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 14.dp)
+                                    modifier = Modifier.padding(horizontal = 16.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("SHUFFLE", style = MaterialTheme.typography.labelSmall, color = Color(0xFFF5F4F0))
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shuffle,
+                                        contentDescription = null,
+                                        tint = Color(0xFFF2F3F5),
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("Shuffle", style = MaterialTheme.typography.labelMedium, color = Color(0xFFF2F3F5))
                                 }
                             }
                         }

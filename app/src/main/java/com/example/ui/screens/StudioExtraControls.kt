@@ -26,13 +26,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -42,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -52,6 +48,8 @@ import com.example.model.DateFormatStyle
 import com.example.model.MetaDivider
 import com.example.model.WeatherCache
 import com.example.model.WorldCityCatalog
+import com.example.ui.components.LabeledChronoSlider
+import com.example.ui.theme.NumericReadoutStyle
 import com.example.util.PresetShareUtil
 import com.example.widget.WeatherAndCalendarProvider
 import kotlin.math.roundToInt
@@ -68,42 +66,42 @@ fun ContrastGuardBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 18.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "READABILITY CONTRAST",
-                style = MaterialTheme.typography.labelSmall,
+                text = "Readability contrast",
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = String.format("%.1f:1  OK", ratio),
-                style = MaterialTheme.typography.labelSmall,
+                text = String.format("%.1f:1 · Good", ratio),
+                style = NumericReadoutStyle,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+        SoftDivider()
     } else if (isLow) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
                 imageVector = Icons.Outlined.WarningAmber,
                 contentDescription = "Low contrast warning",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(18.dp)
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
-                    text = String.format("LOW CONTRAST  ·  %.1f:1", ratio),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    text = String.format("Low contrast · %.1f:1", ratio),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
                     text = "Text may be hard to read on this backdrop",
@@ -112,17 +110,18 @@ fun ContrastGuardBanner(
                 )
             }
             Text(
-                text = "AUTO FIX",
-                style = MaterialTheme.typography.labelSmall,
+                text = "Auto fix",
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable { onAutoFix(PresetShareUtil.suggestedContrastTextArgb(bgArgb)) }
-                    .padding(horizontal = 6.dp, vertical = 8.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
                     .testTag("contrast_auto_fix_button")
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+        SoftDivider()
     }
 }
 
@@ -135,15 +134,18 @@ fun AutoDayNightRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onUpdateConfig { it.copy(autoDayNight = !it.autoDayNight) } }
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 18.dp, vertical = 14.dp)
             .testTag("auto_day_night_row"),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text("Auto Day / Night", style = MaterialTheme.typography.titleMedium)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text("Auto day / night", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "Invert card & ink automatically with system theme",
+                text = "Match card & ink with your system theme",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -153,11 +155,13 @@ fun AutoDayNightRow(
             onCheckedChange = { enabled -> onUpdateConfig { it.copy(autoDayNight = enabled) } },
             colors = SwitchDefaults.colors(
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedThumbColor = Color.White
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                uncheckedBorderColor = MaterialTheme.colorScheme.outline
             )
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+    SoftDivider()
 }
 
 @Composable
@@ -167,43 +171,40 @@ fun WidgetPhotoBackdropSection(
     onUpdateConfig: ((ClockWidgetConfig) -> ClockWidgetConfig) -> Unit
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "PHOTO INSIDE WIDGET",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            SectionTitle("Photo inside widget")
             if (config.backdropPhotoPath != null) {
                 Text(
-                    text = "CLEAR",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = "Remove",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable { onUpdateConfig { it.copy(backdropPhotoPath = null, backdropBlur = 0f) } }
-                        .padding(horizontal = 4.dp, vertical = 6.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
                         .testTag("clear_widget_photo_button")
                 )
             }
         }
         Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+            shape = RoundedCornerShape(10.dp),
+            color = if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(
                 1.dp,
-                if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant
+                if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
             ),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onPickWidgetPhoto)
                 .testTag("pick_widget_photo_button")
         ) {
@@ -214,20 +215,20 @@ fun WidgetPhotoBackdropSection(
                 Icon(
                     imageVector = Icons.Outlined.AddPhotoAlternate,
                     contentDescription = null,
-                    tint = if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface,
+                    tint = if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (config.backdropPhotoPath != null) "CHANGE WIDGET PHOTO" else "EMBED PHOTO IN WIDGET",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface
+                    text = if (config.backdropPhotoPath != null) "Change widget photo" else "Embed photo in widget",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (config.backdropPhotoPath != null) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
         if (config.backdropPhotoPath != null) {
-            ExtraSlider(
-                label = "PHOTO BLUR",
+            LabeledChronoSlider(
+                label = "Photo blur",
                 valueText = "${(config.backdropBlur * 100).roundToInt()}%",
                 value = config.backdropBlur,
                 range = 0f..1f,
@@ -235,7 +236,7 @@ fun WidgetPhotoBackdropSection(
             )
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+    SoftDivider()
 }
 
 @Composable
@@ -244,15 +245,11 @@ fun BackdropTextureSection(
     onUpdateConfig: ((ClockWidgetConfig) -> ClockWidgetConfig) -> Unit
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "SURFACE TEXTURE",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionTitle("Surface texture")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BackdropTexture.entries.forEach { texture ->
                 Box(modifier = Modifier.weight(1f)) {
                     FlatOptionButton(
@@ -266,7 +263,7 @@ fun BackdropTextureSection(
             }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+    SoftDivider()
 }
 
 @Composable
@@ -275,24 +272,20 @@ fun FineLayoutSection(
     onUpdateConfig: ((ClockWidgetConfig) -> ClockWidgetConfig) -> Unit
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "FINE GEOMETRY",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        ExtraSlider(
-            label = "BORDER WIDTH",
-            valueText = String.format("%.1f DP", config.borderWidthDp),
+        SectionTitle("Fine geometry")
+        LabeledChronoSlider(
+            label = "Border width",
+            valueText = String.format("%.1f dp", config.borderWidthDp),
             value = config.borderWidthDp,
             range = 0f..4f,
             onValueChange = { v -> onUpdateConfig { it.copy(borderWidthDp = v) } }
         )
-        ExtraSlider(
-            label = "VERTICAL SHIFT",
-            valueText = String.format("%+.0f DP", config.verticalOffsetDp),
+        LabeledChronoSlider(
+            label = "Vertical offset",
+            valueText = String.format("%+.0f dp", config.verticalOffsetDp),
             value = config.verticalOffsetDp,
             range = -18f..18f,
             onValueChange = { v -> onUpdateConfig { it.copy(verticalOffsetDp = v) } }
@@ -301,11 +294,11 @@ fun FineLayoutSection(
             value = config.cornerBadge,
             onValueChange = { raw -> onUpdateConfig { it.copy(cornerBadge = raw.take(16)) } },
             label = { Text("Corner badge") },
-            placeholder = { Text("STUDIO A, UTC+9…") },
+            placeholder = { Text("Studio A, UTC+9…") },
             singleLine = true,
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.onBackground,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
             ),
             modifier = Modifier
@@ -313,7 +306,7 @@ fun FineLayoutSection(
                 .testTag("corner_badge_input")
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+    SoftDivider()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -323,17 +316,13 @@ fun DateAndDividerSection(
     onUpdateConfig: ((ClockWidgetConfig) -> ClockWidgetConfig) -> Unit
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "DATE FORMAT",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        SectionTitle("Date format")
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DateFormatStyle.entries.forEach { fmt ->
                 FlatOptionButton(
@@ -344,13 +333,9 @@ fun DateAndDividerSection(
                 )
             }
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = "DIVIDER GLYPH",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.height(4.dp))
+        SectionTitle("Divider")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetaDivider.entries.forEach { div ->
                 Box(modifier = Modifier.weight(1f)) {
                     FlatOptionButton(
@@ -363,7 +348,7 @@ fun DateAndDividerSection(
             }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+    SoftDivider()
 }
 
 @Composable
@@ -382,37 +367,43 @@ fun WeatherAndCalendarSection(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "LIVE WEATHER & CALENDAR",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                SectionTitle("Weather & calendar")
                 if (config.showWeather) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(8.dp))
                             .clickable { onRefreshWeather(config.weatherCityId) }
-                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
                             .testTag("refresh_weather_button")
                     ) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh weather", modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            Icons.Outlined.Refresh,
+                            contentDescription = "Refresh weather",
+                            modifier = Modifier.size(15.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(Modifier.width(4.dp))
-                        Text("SYNC", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            "Refresh",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FlatOptionButton(
                     label = "Weather",
                     selected = config.showWeather,
@@ -431,7 +422,7 @@ fun WeatherAndCalendarSection(
                     )
                 }
                 FlatOptionButton(
-                    label = "Next Event",
+                    label = "Next event",
                     selected = config.showNextEvent,
                     onClick = {
                         if (config.showNextEvent) {
@@ -447,7 +438,7 @@ fun WeatherAndCalendarSection(
             }
             if (config.showWeather) {
                 Text(
-                    text = weatherCache?.format(config.weatherFahrenheit) ?: "Tap SYNC to load live temperature via Open-Meteo",
+                    text = weatherCache?.format(config.weatherFahrenheit) ?: "Tap Refresh to load live temperature via Open-Meteo",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -455,12 +446,12 @@ fun WeatherAndCalendarSection(
         }
         if (config.showWeather) {
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 16.dp)
             ) {
                 items(WorldCityCatalog.cities, key = { "w_${it.id}" }) { city ->
                     FlatOptionButton(
-                        label = "${city.code} ${city.name}",
+                        label = "${city.code} · ${city.name}",
                         selected = config.weatherCityId == city.id,
                         onClick = {
                             onUpdateConfig { it.copy(weatherCityId = city.id) }
@@ -471,35 +462,5 @@ fun WeatherAndCalendarSection(
             }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-}
-
-@Composable
-private fun ExtraSlider(
-    label: String,
-    valueText: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(valueText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onBackground)
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = range,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.onBackground,
-                activeTrackColor = MaterialTheme.colorScheme.onBackground,
-                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
-            )
-        )
-    }
+    SoftDivider()
 }

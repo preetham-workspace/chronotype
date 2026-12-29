@@ -1,7 +1,9 @@
 package com.example
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -14,7 +16,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,28 +23,35 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -52,8 +60,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -69,7 +81,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -100,6 +111,16 @@ class MainActivity : ComponentActivity() {
             val viewModel: ChronoViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+            LaunchedEffect(uiState.darkTheme, uiState.isDeskClockOpen) {
+                val useDarkBars = uiState.darkTheme || uiState.isDeskClockOpen
+                val barStyle = if (useDarkBars) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
+
             LaunchedEffect(launchedWidgetId) {
                 viewModel.refreshPinnedWidgets()
                 if (launchedWidgetId != null) {
@@ -113,6 +134,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private data class NavTabSpec(
+    val tab: ChronoTab,
+    val label: String,
+    val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    val unselectedIcon: androidx.compose.ui.graphics.vector.ImageVector
+)
 
 @Composable
 private fun ChronoTypeApp(viewModel: ChronoViewModel) {
@@ -199,9 +227,9 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
 
     val tabs = remember {
         listOf(
-            ChronoTab.STUDIO to "STUDIO",
-            ChronoTab.FONTS to "TYPE",
-            ChronoTab.PRESETS to "GALLERY"
+            NavTabSpec(ChronoTab.STUDIO, "Studio", Icons.Rounded.Tune, Icons.Outlined.Tune),
+            NavTabSpec(ChronoTab.FONTS, "Fonts", Icons.Rounded.TextFields, Icons.Outlined.TextFields),
+            NavTabSpec(ChronoTab.PRESETS, "Gallery", Icons.Rounded.GridView, Icons.Outlined.GridView)
         )
     }
 
@@ -209,40 +237,46 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
         val isWideScreen = maxWidth >= 700.dp
 
         Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = MaterialTheme.colorScheme.background,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+            },
             topBar = {
-                Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp)
-                            .padding(start = 16.dp, end = 4.dp),
+                            .padding(start = 18.dp, end = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.displaySmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (uiState.canUndo) {
                                 IconButton(
                                     onClick = viewModel::undo,
                                     modifier = Modifier.testTag("undo_button")
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Undo", modifier = Modifier.size(19.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.Undo,
+                                        contentDescription = "Undo",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
                             if (uiState.canRedo) {
@@ -250,7 +284,12 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                                     onClick = viewModel::redo,
                                     modifier = Modifier.testTag("redo_button")
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = "Redo", modifier = Modifier.size(19.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.Redo,
+                                        contentDescription = "Redo",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
                             IconButton(
@@ -260,7 +299,7 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                                 Icon(
                                     imageVector = Icons.Rounded.Fullscreen,
                                     contentDescription = "Open Desk Clock",
-                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(21.dp)
                                 )
                             }
@@ -269,14 +308,19 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                                     onClick = { showMenu = true },
                                     modifier = Modifier.testTag("topbar_more_menu")
                                 ) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = "More options", modifier = Modifier.size(20.dp))
+                                    Icon(
+                                        imageVector = Icons.Outlined.MoreVert,
+                                        contentDescription = "More options",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                                 DropdownMenu(
                                     expanded = showMenu,
                                     onDismissRequest = { showMenu = false }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text(if (uiState.darkTheme) "Paper Light Theme" else "Carbon Dark Theme") },
+                                        text = { Text(if (uiState.darkTheme) "Light theme" else "Dark theme") },
                                         leadingIcon = {
                                             Icon(
                                                 if (uiState.darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
@@ -286,12 +330,12 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                                         onClick = { showMenu = false; viewModel.toggleDarkTheme() }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Sync Widgets Now") },
+                                        text = { Text("Sync widgets now") },
                                         leadingIcon = { Icon(Icons.Outlined.Sync, contentDescription = null) },
                                         onClick = { showMenu = false; handleSyncWidgets() }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Share Style Code") },
+                                        text = { Text("Share style code") },
                                         leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                                         onClick = {
                                             showMenu = false
@@ -303,7 +347,7 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Share Image Card") },
+                                        text = { Text("Share image card") },
                                         leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
                                         onClick = {
                                             showMenu = false
@@ -323,48 +367,44 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
             },
             bottomBar = {
                 if (!isWideScreen) {
-                    // Minimal architectural hairline bottom navigation — zero bloated oval pills!
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.surface)
-                            .windowInsetsPadding(WindowInsets.navigationBars)
                     ) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp,
+                            windowInsets = WindowInsets.navigationBars
                         ) {
-                            tabs.forEach { (tab, label) ->
-                                val selected = uiState.selectedTab == tab
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .clickable { viewModel.selectTab(tab) }
-                                        .testTag("nav_${tab.name.lowercase()}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        if (selected) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(5.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.primary)
-                                            )
-                                        }
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
+                            tabs.forEach { spec ->
+                                val selected = uiState.selectedTab == spec.tab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { viewModel.selectTab(spec.tab) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) spec.selectedIcon else spec.unselectedIcon,
+                                            contentDescription = spec.label,
+                                            modifier = Modifier.size(20.dp)
                                         )
-                                    }
-                                }
+                                    },
+                                    label = {
+                                        Text(
+                                            text = spec.label,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.onBackground,
+                                        selectedTextColor = MaterialTheme.colorScheme.onBackground,
+                                        indicatorColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        unselectedIconColor = if (uiState.darkTheme) com.example.ui.theme.SlateInactive else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = if (uiState.darkTheme) com.example.ui.theme.SlateInactive else MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    modifier = Modifier.testTag("nav_${spec.tab.name.lowercase()}")
+                                )
                             }
                         }
                     }
@@ -375,6 +415,7 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             ) {
                 if (isWideScreen) {
                     NavigationRail(
@@ -384,21 +425,29 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                             .windowInsetsPadding(WindowInsets.navigationBars)
                     ) {
                         Spacer(Modifier.weight(1f))
-                        tabs.forEach { (tab, label) ->
-                            val selected = uiState.selectedTab == tab
+                        tabs.forEach { spec ->
+                            val selected = uiState.selectedTab == spec.tab
                             NavigationRailItem(
                                 selected = selected,
-                                onClick = { viewModel.selectTab(tab) },
+                                onClick = { viewModel.selectTab(spec.tab) },
                                 icon = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                                    Icon(
+                                        imageVector = if (selected) spec.selectedIcon else spec.unselectedIcon,
+                                        contentDescription = spec.label,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                                modifier = Modifier.testTag("rail_${tab.name.lowercase()}")
+                                label = {
+                                    Text(spec.label, style = MaterialTheme.typography.labelSmall)
+                                },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onBackground,
+                                    selectedTextColor = MaterialTheme.colorScheme.onBackground,
+                                    indicatorColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    unselectedIconColor = if (uiState.darkTheme) com.example.ui.theme.SlateInactive else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = if (uiState.darkTheme) com.example.ui.theme.SlateInactive else MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                modifier = Modifier.testTag("rail_${spec.tab.name.lowercase()}")
                             )
                         }
                         Spacer(Modifier.weight(1f))
@@ -526,10 +575,11 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
     if (showSaveDialog) {
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = { Text(stringResource(R.string.action_save_preset)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Name this font and style combo to reuse anytime.",
                         style = MaterialTheme.typography.bodySmall,
@@ -539,7 +589,7 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                         value = presetNameInput,
                         onValueChange = { presetNameInput = it },
                         singleLine = true,
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("preset_name_input")
@@ -555,7 +605,7 @@ private fun ChronoTypeApp(viewModel: ChronoViewModel) {
                             snackbarHostState.showSnackbar(savedMsg)
                         }
                     },
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("confirm_save_preset_button")
                 ) {
                     Text("Save")

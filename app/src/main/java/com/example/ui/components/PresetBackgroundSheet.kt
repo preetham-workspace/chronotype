@@ -38,8 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -144,7 +142,7 @@ fun PresetBackgroundSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = null
     ) {
@@ -153,24 +151,23 @@ fun PresetBackgroundSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
         ) {
-            // Sheet Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
-                        text = "BACKGROUND  ·  ${preset.name.uppercase(Locale.getDefault())}",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = preset.name,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Edit Preset Backdrop",
+                        text = "Edit preset backdrop",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
@@ -184,18 +181,20 @@ fun PresetBackgroundSheet(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
-            // Live Preset Preview Frame
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(148.dp)
-                    .background(Color.Black),
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+                    .height(142.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
@@ -211,28 +210,26 @@ fun PresetBackgroundSheet(
                     nowMillis = nowMillis,
                     compactPreview = true,
                     modifier = Modifier
-                        .fillMaxWidth(0.88f)
-                        .height(104.dp)
+                        .fillMaxWidth(0.92f)
+                        .height(102.dp)
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
-            // Scrollable controls
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Card Backdrop style
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "CLOCK BACKDROP",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Clock backdrop",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -280,9 +277,9 @@ fun PresetBackgroundSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "BACKDROP COLOR",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "Backdrop color",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -290,8 +287,8 @@ fun PresetBackgroundSheet(
                         ) {
                             if (draftColorArgb != null) {
                                 Text(
-                                    text = "CLEAR",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Clear",
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
@@ -300,8 +297,8 @@ fun PresetBackgroundSheet(
                                 )
                             }
                             Text(
-                                text = draftColorArgb?.let { String.format("#%06X", it and 0xFFFFFF) } ?: "#HEX",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = draftColorArgb?.let { String.format("#%06X", it and 0xFFFFFF) } ?: "Custom hex",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
@@ -362,50 +359,29 @@ fun PresetBackgroundSheet(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
-                // Opacity slider
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "BACKDROP OPACITY",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${(draftOpacity * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                    Slider(
+                    LabeledChronoSlider(
+                        label = "Opacity",
+                        valueText = "${(draftOpacity * 100).roundToInt()}%",
                         value = draftOpacity,
+                        range = 0f..1f,
                         onValueChange = { draftOpacity = it },
-                        valueRange = 0f..1f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.onBackground,
-                            activeTrackColor = MaterialTheme.colorScheme.onBackground,
-                            inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
-                        ),
                         modifier = Modifier.testTag("preset_bg_opacity_slider")
                     )
                 }
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
-                // Scene wallpaper selector
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "PREVIEW WALLPAPER",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Preview wallpaper",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -491,20 +467,21 @@ fun PresetBackgroundSheet(
             ) {
                 if (hasChangesFromPreset) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .height(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(onClick = onReset)
                             .testTag("preset_bg_reset_button")
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 18.dp)
+                            modifier = Modifier.padding(horizontal = 20.dp)
                         ) {
                             Text(
-                                text = "RESET",
+                                text = "Reset",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
@@ -512,11 +489,12 @@ fun PresetBackgroundSheet(
                     }
                 }
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             val backdropOverride = if (draftBackdrop != preset.config.backdrop) draftBackdrop else null
                             val opacityOverride = if (draftOpacity != preset.config.backdropOpacity) draftOpacity else null
@@ -540,9 +518,9 @@ fun PresetBackgroundSheet(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = "SAVE BACKGROUND",
+                            text = "Save background",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = MaterialTheme.colorScheme.background
                         )
                     }
                 }

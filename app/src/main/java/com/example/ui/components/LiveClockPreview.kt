@@ -123,13 +123,27 @@ fun LiveClockStage(
     } else null
     var showMockupGrid by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        // Pure unobstructed canvas — zero floating pill clutter!
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
                 .height(height)
-                .background(Color.Black)
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .border(
+                    width = 1.dp,
+                    color = if (MaterialTheme.colorScheme.background == com.example.ui.theme.GraphiteCanvas) {
+                        com.example.ui.theme.GraphitePreviewBorder
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    },
+                    shape = RoundedCornerShape(20.dp)
+                )
         ) {
             AsyncImage(
                 model = imageModel,
@@ -153,36 +167,33 @@ fun LiveClockStage(
                 weatherCache = weatherCache,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .fillMaxWidth(0.90f)
-                    .height((height * 0.72f).coerceIn(124.dp, 196.dp))
+                    .fillMaxWidth(0.92f)
+                    .height((height * 0.78f).coerceIn(124.dp, 196.dp))
             )
         }
 
         if (showControls) {
-            // Single razor-clean metadata + tool strip beneath the canvas
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(start = 16.dp, end = 4.dp),
+                    .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                    Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "${config.font.displayName.uppercase(Locale.getDefault())}  /  ${config.layout.label.uppercase(Locale.getDefault())}  /  ${wallpaper.label.uppercase(Locale.getDefault())}",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = config.font.displayName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${config.layout.label} · ${wallpaper.label}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -196,8 +207,8 @@ fun LiveClockStage(
                         Icon(
                             imageVector = Icons.Outlined.GridView,
                             contentDescription = "Toggle home-screen grid preview",
-                            tint = if (showMockupGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            tint = if (showMockupGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     IconButton(
@@ -207,8 +218,8 @@ fun LiveClockStage(
                         Icon(
                             imageVector = Icons.Rounded.Shuffle,
                             contentDescription = "Shuffle style",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     IconButton(
@@ -218,8 +229,8 @@ fun LiveClockStage(
                         Icon(
                             imageVector = Icons.Outlined.AddPhotoAlternate,
                             contentDescription = "Pick custom photo wallpaper",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     IconButton(
@@ -229,8 +240,8 @@ fun LiveClockStage(
                         Icon(
                             imageVector = Icons.Outlined.Wallpaper,
                             contentDescription = stringResource(R.string.cd_preview_wallpaper),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -842,6 +853,7 @@ internal fun StyledClockText(
             color = primaryColor,
             shadow = baseShadow,
             textGeometricTransform = if (skew > 0.005f) androidx.compose.ui.text.style.TextGeometricTransform(skewX = -skew) else null,
+            fontFeatureSettings = "tnum",
             lineHeight = fontSize * 0.94f
         )
         TextEffect.GRADIENT -> TextStyle(
@@ -851,6 +863,7 @@ internal fun StyledClockText(
             brush = Brush.linearGradient(listOf(primaryColor, accentColor)),
             shadow = baseShadow,
             textGeometricTransform = if (skew > 0.005f) androidx.compose.ui.text.style.TextGeometricTransform(skewX = -skew) else null,
+            fontFeatureSettings = "tnum",
             lineHeight = fontSize * 0.94f
         )
         TextEffect.NEON -> TextStyle(
@@ -860,6 +873,7 @@ internal fun StyledClockText(
             color = primaryColor,
             shadow = Shadow(color = accentColor, offset = Offset.Zero, blurRadius = 26f),
             textGeometricTransform = if (skew > 0.005f) androidx.compose.ui.text.style.TextGeometricTransform(skewX = -skew) else null,
+            fontFeatureSettings = "tnum",
             lineHeight = fontSize * 0.94f
         )
         TextEffect.OUTLINE -> TextStyle(
@@ -870,6 +884,7 @@ internal fun StyledClockText(
             drawStyle = Stroke(width = 3.2f),
             shadow = baseShadow,
             textGeometricTransform = if (skew > 0.005f) androidx.compose.ui.text.style.TextGeometricTransform(skewX = -skew) else null,
+            fontFeatureSettings = "tnum",
             lineHeight = fontSize * 0.94f
         )
     }

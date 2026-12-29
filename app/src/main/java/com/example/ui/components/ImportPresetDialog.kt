@@ -33,8 +33,9 @@ fun ImportPresetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(10.dp),
-        title = { Text("Import Preset Code") },
+        shape = RoundedCornerShape(20.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text("Import preset code") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -45,7 +46,7 @@ fun ImportPresetDialog(
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
-                    label = { Text("Preset Code") },
+                    label = { Text("Preset code") },
                     placeholder = { Text("CT1:…") },
                     maxLines = 4,
                     isError = input.isNotBlank() && decoded == null,
@@ -56,7 +57,7 @@ fun ImportPresetDialog(
                             Text("Invalid preset code")
                         }
                     },
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("import_preset_code_input")
@@ -67,7 +68,7 @@ fun ImportPresetDialog(
             Button(
                 onClick = { decoded?.let(onImport) },
                 enabled = decoded != null,
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("confirm_import_preset_button")
             ) {
                 Text("Import")

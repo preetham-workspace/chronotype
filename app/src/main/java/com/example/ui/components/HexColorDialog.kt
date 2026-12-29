@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,6 +55,8 @@ fun HexColorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -66,9 +67,9 @@ fun HexColorDialog(
                     Box(
                         modifier = Modifier
                             .size(54.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(previewColor)
-                            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(6.dp))
+                            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(10.dp))
                     )
                     OutlinedTextField(
                         value = hexInput,
@@ -77,29 +78,29 @@ fun HexColorDialog(
                             hexInput = filtered
                         },
                         prefix = { Text("#") },
-                        label = { Text("Hex Code") },
+                        label = { Text("Hex code") },
                         singleLine = true,
                         isError = hexInput.length == 6 && parsedColor == null,
                         supportingText = {
-                            if (hexInput.length < 6) Text("Enter 6 hex digits (e.g. FF4F17)")
+                            if (hexInput.length < 6) Text("Enter 6 hex digits (e.g. A9BCD0)")
                             else if (parsedColor == null) Text("Invalid hex code")
                         },
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("hex_color_input")
                     )
                 }
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(quickPalette) { (_, argb) ->
                         Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .size(34.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(argb), RoundedCornerShape(4.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(argb), RoundedCornerShape(8.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
                                 .clickable { hexInput = String.format("%06X", argb and 0xFFFFFF) }
                         )
                     }
@@ -108,14 +109,14 @@ fun HexColorDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFF0A0A0A))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)),
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF1A1C20))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "09:41  MON",
+                        text = "09:41  Mon",
                         color = previewColor,
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -126,6 +127,7 @@ fun HexColorDialog(
             Button(
                 onClick = { onConfirm(parsedColor ?: initialArgb) },
                 enabled = parsedColor != null,
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("confirm_hex_color_button")
             ) {
                 Text("Apply")

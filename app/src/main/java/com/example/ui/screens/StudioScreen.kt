@@ -35,8 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.BackdropStyle
@@ -48,12 +50,14 @@ import com.example.model.WeatherCache
 import com.example.ui.ChronoUiState
 import com.example.ui.components.HexColorDialog
 import com.example.ui.components.LiveClockStage
+import com.example.ui.theme.GraphiteCanvas
+import com.example.ui.theme.SlateInactive
 
 private enum class StudioDockTab(val label: String) {
-    FONT("FONT"),
-    LAYOUT("LAYOUT"),
-    COLOR("COLOR"),
-    MORE("MORE")
+    FONT("Font"),
+    LAYOUT("Layout"),
+    COLOR("Color"),
+    MORE("More")
 }
 
 @Composable
@@ -97,7 +101,7 @@ fun StudioScreen(
                     onCycleWallpaper = onCycleWallpaper,
                     onPickPhoto = onPickPhoto,
                     onRandomize = onRandomize,
-                    height = 290.dp,
+                    height = 280.dp,
                     weatherCache = uiState.weatherCache
                 )
                 StudioPrimaryActionStrip(onOpenAddSheet, onOpenSavePreset)
@@ -112,7 +116,7 @@ fun StudioScreen(
                 if (uiState.pinnedWidgets.isNotEmpty()) {
                     WidgetTargetStrip(uiState, onSelectWidgetTarget, onApplyToAllWidgets)
                 }
-                UnderlineTabBar(activeTab = activeTab, onSelectTab = { activeTab = it })
+                StudioTabBar(activeTab = activeTab, onSelectTab = { activeTab = it })
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = 24.dp)
@@ -140,7 +144,7 @@ fun StudioScreen(
                 onCycleWallpaper = onCycleWallpaper,
                 onPickPhoto = onPickPhoto,
                 onRandomize = onRandomize,
-                height = 204.dp,
+                height = 172.dp,
                 weatherCache = uiState.weatherCache
             )
 
@@ -148,13 +152,13 @@ fun StudioScreen(
                 WidgetTargetStrip(uiState, onSelectWidgetTarget, onApplyToAllWidgets)
             }
 
-            UnderlineTabBar(activeTab = activeTab, onSelectTab = { activeTab = it })
+            StudioTabBar(activeTab = activeTab, onSelectTab = { activeTab = it })
 
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(bottom = 12.dp)
+                contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 item {
                     StudioTabContent(
@@ -174,7 +178,7 @@ fun StudioScreen(
 
     when (hexDialogTarget) {
         "text" -> HexColorDialog(
-            title = "Clock Ink Color",
+            title = "Clock ink color",
             initialArgb = config.textColorArgb,
             quickPalette = ColorSwatches.textPalette,
             onDismiss = { hexDialogTarget = null },
@@ -184,7 +188,7 @@ fun StudioScreen(
             }
         )
         "accent" -> HexColorDialog(
-            title = "Accent Ink Color",
+            title = "Accent ink color",
             initialArgb = config.accentColorArgb,
             quickPalette = ColorSwatches.accentPalette,
             onDismiss = { hexDialogTarget = null },
@@ -194,8 +198,8 @@ fun StudioScreen(
             }
         )
         "backdrop" -> HexColorDialog(
-            title = "Backdrop Fill Color",
-            initialArgb = config.backdropColorArgb ?: 0xFF0E0E0E,
+            title = "Backdrop fill color",
+            initialArgb = config.backdropColorArgb ?: 0xFF1C1F23,
             quickPalette = ColorSwatches.backdropPalette,
             onDismiss = { hexDialogTarget = null },
             onConfirm = { argb ->
@@ -218,16 +222,19 @@ fun StudioScreen(
 }
 
 @Composable
-private fun UnderlineTabBar(
+private fun StudioTabBar(
     activeTab: StudioDockTab,
     onSelectTab: (StudioDockTab) -> Unit
 ) {
-    Column {
+    val isDark = MaterialTheme.colorScheme.background == GraphiteCanvas
+    val inactiveColor = if (isDark) SlateInactive else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .background(MaterialTheme.colorScheme.surface)
+                .height(44.dp)
+                .padding(horizontal = 8.dp)
         ) {
             StudioDockTab.entries.forEach { tab ->
                 val selected = tab == activeTab
@@ -235,23 +242,27 @@ private fun UnderlineTabBar(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable { onSelectTab(tab) }
                         .testTag("studio_tab_${tab.name.lowercase()}"),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
+                        ),
+                        color = if (selected) MaterialTheme.colorScheme.onBackground else inactiveColor,
                         maxLines = 1
                     )
                     if (selected) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .fillMaxWidth(0.56f)
+                                .width(28.dp)
                                 .height(2.dp)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(MaterialTheme.colorScheme.onBackground)
                         )
                     }
                 }
@@ -280,7 +291,7 @@ private fun StudioTabContent(
     AnimatedContent(
         targetState = activeTab,
         transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(90)) },
-        label = "studioTabFlat"
+        label = "studioTabContent"
     ) { target ->
         when (target) {
             StudioDockTab.FONT -> FontTabPanel(config, quickFonts, onSelectFont, onOpenAllFonts, onUpdateConfig)
@@ -296,48 +307,51 @@ private fun StudioPrimaryActionStrip(
     onOpenAddSheet: () -> Unit,
     onOpenSavePreset: () -> Unit
 ) {
-    Column {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Industrial neutral primary: #F2F3F5 solid fill, #101113 dark text
             Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(onClick = onOpenAddSheet)
                     .testTag("add_widget_primary_button")
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = "PIN WIDGET",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        text = "Pin widget",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.background
                     )
                 }
             }
+            // Quiet neutral secondary: #1C1F23 fill, 1dp #F2F3F5 @ 14% border
             Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = Color.Transparent,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
                     .height(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(onClick = onOpenSavePreset)
                     .testTag("save_preset_button")
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 ) {
                     Text(
-                        text = "SAVE",
-                        style = MaterialTheme.typography.labelLarge,
+                        text = "Save",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
@@ -357,11 +371,11 @@ private fun WidgetTargetStrip(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         LazyRow(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
                 FlatOptionButton(
@@ -380,15 +394,16 @@ private fun WidgetTargetStrip(
             }
         }
         Text(
-            text = "SYNC ALL",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
+            text = "Sync all",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
+                .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onApplyToAllWidgets)
-                .padding(horizontal = 6.dp, vertical = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         )
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
