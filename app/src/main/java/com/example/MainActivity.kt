@@ -133,6 +133,12 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        WidgetUpdater.registerScreenWakeReceiver(applicationContext)
+        WidgetUpdater.syncAll(applicationContext)
+    }
 }
 
 private data class NavTabSpec(
