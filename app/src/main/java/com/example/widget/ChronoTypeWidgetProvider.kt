@@ -292,6 +292,13 @@ object WidgetUpdater {
 
     private fun resolveClockIntent(context: Context, widgetId: Int): Intent {
         val pm = context.packageManager
+        // Prefer the full Clock app launcher so users get all tabs (Alarm, World Clock, Stopwatch, Timer)
+        // instead of Samsung's minimal AlarmCTSHandleActivity view.
+        for (pkg in KNOWN_CLOCK_PACKAGES) {
+            pm.getLaunchIntentForPackage(pkg)?.let {
+                return it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+        }
         val implicitCandidates = buildList {
             add(Intent(AlarmClock.ACTION_SHOW_ALARMS))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -301,11 +308,6 @@ object WidgetUpdater {
         }
         resolveFirstLaunchable(context, implicitCandidates)?.let {
             return it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        for (pkg in KNOWN_CLOCK_PACKAGES) {
-            pm.getLaunchIntentForPackage(pkg)?.let {
-                return it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
         }
         return Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
