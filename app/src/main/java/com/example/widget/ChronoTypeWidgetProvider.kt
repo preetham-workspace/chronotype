@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -281,7 +282,11 @@ object WidgetUpdater {
     private fun resolveFirstLaunchable(context: Context, candidates: List<Intent>): Intent? {
         val pm = context.packageManager
         return candidates.firstOrNull { candidate ->
-            candidate.resolveActivity(pm) != null
+            val info = candidate.resolveActivityInfo(pm, 0) ?: return@firstOrNull false
+            if (!info.exported || !info.enabled) return@firstOrNull false
+            val requiredPerm = info.permission
+            requiredPerm.isNullOrEmpty() ||
+                ContextCompat.checkSelfPermission(context, requiredPerm) == PackageManager.PERMISSION_GRANTED
         }
     }
 
